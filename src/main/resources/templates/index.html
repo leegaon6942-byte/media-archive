@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>나의 문화 아카이브 서비스</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f7f9fa; padding: 40px 20px; color: #4a5568; }
+        .container { max-width: 750px; margin: auto; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 4px 20px rgba(160, 174, 192, 0.15); }
+        h1 { color: #5a67d8; text-align: center; font-size: 28px; margin-bottom: 25px; }
+        .btn-open { display: block; width: 220px; margin: 0 auto 20px auto; padding: 12px; background-color: #e0e5ff; color: #4c51bf; text-align: center; border: none; border-radius: 30px; font-size: 16px; cursor: pointer; font-weight: bold; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(76, 81, 191, 0.1); }
+        .btn-open:hover { background-color: #c3dafe; transform: translateY(-1px); }
+        
+        .sort-bar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 20px; font-size: 14px; }
+        .sort-select { padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background-color: white; color: #4a5568; font-size: 14px; cursor: pointer; margin-left: 10px; }
+        hr { border: 0; height: 1px; background: #e2e8f0; margin-bottom: 25px; }
+        
+        /* 아카이빙 리스트 카드 */
+        .card { background: #ffffff; margin-bottom: 20px; padding: 20px; border-radius: 12px; border: 1px solid #edf2f7; position: relative; }
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .tag-book { background-color: #e3faf2; color: #17c98f; }   
+        .tag-movie { background-color: #fff5f5; color: #ff6b6b; }  
+        .tag-music { background-color: #edf2ff; color: #4263eb; }  
+        
+        .card-title { font-size: 18px; font-weight: bold; color: #2d3748; margin-left: 8px; vertical-align: middle; }
+        .card-info { font-size: 14px; color: #718096; margin: 12px 0 8px 0; }
+        .rating { color: #f6ad55; font-weight: bold; }
+        
+        /* 우측 상단 날짜 및 버튼 구역 */
+        .card-right { float: right; text-align: right; }
+        .date-badge { font-size: 12px; color: #a0aec0; background: #f7fafc; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px;}
+        
+        /* 💡 수정 / 삭제 파스텔 버튼 */
+        .action-links { font-size: 13px; }
+        .btn-edit { color: #5a67d8; text-decoration: none; margin-right: 8px; font-weight: 600; cursor: pointer;}
+        .btn-delete { color: #e53e3e; text-decoration: none; font-weight: 600; }
+
+        .highlight-box { background-color: #fcf8f2; padding: 12px 16px; border-radius: 8px; font-style: normal; color: #4a5568; font-size: 14px; margin-top: 10px; border-left: 3px solid #f6ad55; font-weight: 500; clear: both; }
+
+        /* 팝업창 모달 기본 세팅 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(45, 55, 72, 0.4); justify-content: center; align-items: center; z-index: 999; }
+        .modal-content { background: white; padding: 30px; border-radius: 16px; width: 440px; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .modal h2 { margin-top: 0; text-align: center; color: #2d3748; font-size: 22px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #4a5568; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; background-color: #f8fafc; color: #4a5568; outline: none; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #b0b7f7; background-color: #fff; }
+        .btn-box { display: flex; justify-content: space-between; margin-top: 25px; }
+        .btn-submit { background: #c3dafe; color: #3b429f; border: none; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-close { background: #edf2f7; color: #4a5568; border: none; padding: 12px 28px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .dynamic-fields { display: none; background: #f7fafc; padding: 15px; border-radius: 8px; margin-top: 12px; border: 1px dashed #e2e8f0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ 나의 문화 아카이브</h1>
+        
+        <button class="btn-open" onclick="openAddModal()">+ 새 문화 매체 등록하기</button>
+        
+        <div class="sort-bar">
+            <label for="sortSelect">정렬 방식:</label>
+            <select id="sortSelect" class="sort-select" onchange="changeSort(this.value)">
+                <option value="dateDesc" th:selected="${currentSort == 'dateDesc'}">📅 날짜 최신순</option>
+                <option value="dateAsc" th:selected="${currentSort == 'dateAsc'}">📅 날짜 오래된 순</option>
+                <option value="type" th:selected="${currentSort == 'type'}">🗂️ 매체 종류별 정렬</option>
+            </select>
+        </div>
+        
+        <hr>
+        
+        <div th:each="item : ${list}" class="card">
+            <div class="card-right">
+                <span class="date-badge" th:text="${item.recordDate}">2026-06-06</span><br>
+                <div class="action-links">
+                    <span class="btn-edit" th:onclick="'openEditModal(' + ${item.id} + ')'">수정</span>
+                    <a class="btn-delete" th:href="@{'/delete/' + ${item.id}}" onclick="return confirm('정말 삭제하시겠습니까?')">삭제</a>
+                </div>
+            </div>
+            
+            <span th:class="'tag ' + (${item.type == '도서'} ? 'tag-book' : (${item.type == '영화'} ? 'tag-movie' : 'tag-music'))" th:text="${item.type}">타입</span>
+            <span class="card-title" th:text="${item.title}">제목</span>
+            
+            <div class="card-info">
+                <strong>장르:</strong> <span th:text="${item.genre}">장르</span> &nbsp;|&nbsp;
+                <strong>평점:</strong> <span class="rating" th:text="${item.rating}">0.0</span> / 5.0
+                
+                <span th:if="${item.type == '도서'}">&nbsp;|&nbsp; <strong>저자:</strong> <span th:text="${item.author}">저자</span></span>
+                <span th:if="${item.type == '영화'}">&nbsp;|&nbsp; <strong>플랫폼:</strong> <span th:text="${item.platform}">플랫폼</span></span>
+                <span th:if="${item.type == '음악'}">&nbsp;|&nbsp; <strong>아티스트:</strong> <span th:text="${item.artist}">아티스트</span></span>
+            </div>
+            
+            <div class="highlight-box" th:text="${item.highlightPhrase}">하이라이트 문구</div>
+        </div>
+    </div>
+
+    <div id="mediaModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">📝 새 문화 생활 기록하기</h2>
+            <form id="mediaForm" action="/add" method="post">
+                <input type="hidden" name="id" id="mediaId">
+                
+                <div class="form-group" id="typeGroup">
+                    <label>매체 종류</label>
+                    <select name="type" id="mediaType" onchange="toggleFields()" required>
+                        <option value="" disabled selected>-- 선택해 주세요 --</option>
+                        <option value="BOOK">📖 도서 (Book)</option>
+                        <option value="MOVIE">🎬 영화 (Movie)</option>
+                        <option value="MUSIC">🎵 음악 (Music)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>콘텐츠 제목</label>
+                    <input type="text" name="title" id="formTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>장르</label>
+                    <input type="text" name="genre" id="formGenre" required>
+                </div>
+                <div class="form-group">
+                    <label>기록 / 감상 날짜</label>
+                    <input type="date" name="recordDate" id="formDate" required>
+                </div>
+                <div class="form-group">
+                    <label>나의 별점</label>
+                    <input type="number" name="rating" id="formRating" step="0.1" min="0.0" max="5.0" required>
+                </div>
+                <div class="form-group">
+                    <label id="commentLabel">내용 기록</label>
+                    <textarea name="comment" id="commentInput" rows="2" required></textarea>
+                </div>
+
+                <div id="bookFields" class="dynamic-fields">
+                    <div class="form-group"><label>작가명</label><input type="text" name="author" id="formAuthor"></div>
+                    <div class="form-group"><label>출판사</label><input type="text" name="publisher" id="formPublisher"></div>
+                    <div class="form-group">
+                        <label style="display:inline-flex; align-items:center; cursor:pointer;">
+                            <input type="checkbox" name="isCompleted" id="formCompleted" value="true" style="width:auto; margin-right:8px;"> 책을 끝까지 완독했습니다
+                        </label>
+                    </div>
+                </div>
+
+                <div id="movieFields" class="dynamic-fields">
+                    <div class="form-group"><label>감독 / 출연진</label><input type="text" name="directorAndCast" id="formDirector"></div>
+                    <div class="form-group"><label>시청 플랫폼</label><input type="text" name="platform" id="formPlatform"></div>
+                    <div class="form-group"><label>기억에 남는 명대사</label><input type="text" name="famousLine" id="formFamousLine"></div>
+                </div>
+
+                <div id="musicFields" class="dynamic-fields">
+                    <div class="form-group"><label>아티스트</label><input type="text" name="artist" id="formArtist"></div>
+                    <div class="form-group"><label>앨범명</label><input type="text" name="album" id="formAlbum"></div>
+                </div>
+
+                <div class="btn-box">
+                    <button type="button" class="btn-close" onclick="closeModal()">돌아가기</button>
+                    <button type="submit" class="btn-submit" id="submitBtn">등록하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function closeModal() { document.getElementById('mediaModal').style.display = 'none'; }
+        function changeSort(val) { window.location.href = "/?sortBy=" + val; }
+        
+        // ➕ 등록 모드 팝업 열기
+        function openAddModal() {
+            document.getElementById('modalTitle').innerText = "📝 새 문화 생활 기록하기";
+            document.getElementById('mediaForm').action = "/add";
+            document.getElementById('typeGroup').style.display = "block";
+            document.getElementById('submitBtn').innerText = "등록하기";
+            
+            // 폼 초기화
+            document.getElementById('mediaId').value = "";
+            document.getElementById('mediaType').value = "";
+            document.getElementById('mediaType').disabled = false;
+            document.getElementById('formTitle').value = "";
+            document.getElementById('formGenre').value = "";
+            document.getElementById('formRating').value = "";
+            document.getElementById('commentInput').value = "";
+            document.getElementById('formDate').value = new Date().toISOString().substring(0, 10);
+            toggleFields();
+            
+            document.getElementById('mediaModal').style.display = 'flex';
+        }
+
+        // ✏ 수정 모드 팝업 열기 (기존 데이터를 백엔드에서 비동기로 가져와 채워 넣음)
+        function openEditModal(id) {
+            fetch('/api/media/' + id)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('modalTitle').innerText = "✏ 문화 기록 수정하기";
+                    document.getElementById('mediaForm').action = "/edit";
+                    document.getElementById('submitBtn').innerText = "수정완료";
+                    
+                    document.getElementById('mediaId').value = data.id;
+                    document.getElementById('formTitle').value = data.title;
+                    document.getElementById('formGenre').value = data.genre;
+                    document.getElementById('formRating').value = data.rating;
+                    document.getElementById('commentInput').value = data.comment;
+                    document.getElementById('formDate').value = data.recordDate;
+
+                    // 종류 고정 및 필드 세팅
+                    let typeValue = data.type === '도서' ? 'BOOK' : (data.type === '영화' ? 'MOVIE' : 'MUSIC');
+                    document.getElementById('mediaType').value = typeValue;
+                    toggleFields();
+                    document.getElementById('typeGroup').style.display = "none"; // 종류는 수정 불가하게 숨김
+                    
+                    // 서브 데이터 채우기
+                    if(typeValue === 'BOOK') {
+                        document.getElementById('formAuthor').value = data.author;
+                        document.getElementById('formPublisher').value = data.publisher;
+                        document.getElementById('formCompleted').checked = data.completed;
+                    } else if(typeValue === 'MOVIE') {
+                        document.getElementById('formDirector').value = data.directorAndCast;
+                        document.getElementById('formPlatform').value = data.platform;
+                        document.getElementById('formFamousLine').value = data.famousLine;
+                    } else if(typeValue === 'MUSIC') {
+                        document.getElementById('formArtist').value = data.artist;
+                        document.getElementById('formAlbum').value = data.album;
+                    }
+                    
+                    document.getElementById('mediaModal').style.display = 'flex';
+                });
+        }
+        
+        function toggleFields() {
+            const type = document.getElementById('mediaType').value;
+            const commentLabel = document.getElementById('commentLabel');
+            const commentInput = document.getElementById('commentInput');
+            
+            document.getElementById('bookFields').style.display = (type === 'BOOK') ? 'block' : 'none';
+            document.getElementById('movieFields').style.display = (type === 'MOVIE') ? 'block' : 'none';
+            document.getElementById('musicFields').style.display = (type === 'MUSIC') ? 'block' : 'none';
+            
+            if(type === 'BOOK') {
+                commentLabel.innerText = "📖 기억에 남는 한 구절";
+            } else if(type === 'MOVIE') {
+                commentLabel.innerText = "💭 영화 한줄평 감상";
+            } else if(type === 'MUSIC') {
+                commentLabel.innerText = "🎵 마음에 드는 가사 구절";
+            }
+        }
+    </script>
+</body>
+</html>

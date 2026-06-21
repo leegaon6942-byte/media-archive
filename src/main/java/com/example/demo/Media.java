@@ -3,7 +3,7 @@ package com.example.demo;
 import java.time.LocalDate;
 
 public abstract class Media {
-    protected Long id; // 💡 고유 번호 추가
+    protected Long id; 
     protected String title;
     protected String genre;
     protected double rating;
@@ -21,7 +21,6 @@ public abstract class Media {
     public abstract String getType();
     public abstract String getHighlightPhrase();
 
-    // Getter & Setter들
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getTitle() { return title; }

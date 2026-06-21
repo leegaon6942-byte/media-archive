@@ -14,7 +14,6 @@
         .sort-select { padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background-color: white; color: #4a5568; font-size: 14px; cursor: pointer; margin-left: 10px; }
         hr { border: 0; height: 1px; background: #e2e8f0; margin-bottom: 25px; }
         
-        /* 아카이빙 리스트 카드 */
         .card { background: #ffffff; margin-bottom: 20px; padding: 20px; border-radius: 12px; border: 1px solid #edf2f7; position: relative; }
         .tag { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
         .tag-book { background-color: #e3faf2; color: #17c98f; }   
@@ -25,18 +24,15 @@
         .card-info { font-size: 14px; color: #718096; margin: 12px 0 8px 0; }
         .rating { color: #f6ad55; font-weight: bold; }
         
-        /* 우측 상단 날짜 및 버튼 구역 */
         .card-right { float: right; text-align: right; }
         .date-badge { font-size: 12px; color: #a0aec0; background: #f7fafc; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px;}
         
-        /* 💡 수정 / 삭제 파스텔 버튼 */
         .action-links { font-size: 13px; }
         .btn-edit { color: #5a67d8; text-decoration: none; margin-right: 8px; font-weight: 600; cursor: pointer;}
         .btn-delete { color: #e53e3e; text-decoration: none; font-weight: 600; }
 
         .highlight-box { background-color: #fcf8f2; padding: 12px 16px; border-radius: 8px; font-style: normal; color: #4a5568; font-size: 14px; margin-top: 10px; border-left: 3px solid #f6ad55; font-weight: 500; clear: both; }
 
-        /* 팝업창 모달 기본 세팅 */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(45, 55, 72, 0.4); justify-content: center; align-items: center; z-index: 999; }
         .modal-content { background: white; padding: 30px; border-radius: 16px; width: 440px; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
         .modal h2 { margin-top: 0; text-align: center; color: #2d3748; font-size: 22px; margin-bottom: 20px; }
@@ -162,14 +158,12 @@
         function closeModal() { document.getElementById('mediaModal').style.display = 'none'; }
         function changeSort(val) { window.location.href = "/?sortBy=" + val; }
         
-        // ➕ 등록 모드 팝업 열기
         function openAddModal() {
             document.getElementById('modalTitle').innerText = "📝 새 문화 생활 기록하기";
             document.getElementById('mediaForm').action = "/add";
             document.getElementById('typeGroup').style.display = "block";
             document.getElementById('submitBtn').innerText = "등록하기";
             
-            // 폼 초기화
             document.getElementById('mediaId').value = "";
             document.getElementById('mediaType').value = "";
             document.getElementById('mediaType').disabled = false;
@@ -183,7 +177,6 @@
             document.getElementById('mediaModal').style.display = 'flex';
         }
 
-        // ✏ 수정 모드 팝업 열기 (기존 데이터를 백엔드에서 비동기로 가져와 채워 넣음)
         function openEditModal(id) {
             fetch('/api/media/' + id)
                 .then(response => response.json())
@@ -199,13 +192,11 @@
                     document.getElementById('commentInput').value = data.comment;
                     document.getElementById('formDate').value = data.recordDate;
 
-                    // 종류 고정 및 필드 세팅
                     let typeValue = data.type === '도서' ? 'BOOK' : (data.type === '영화' ? 'MOVIE' : 'MUSIC');
                     document.getElementById('mediaType').value = typeValue;
                     toggleFields();
-                    document.getElementById('typeGroup').style.display = "none"; // 종류는 수정 불가하게 숨김
+                    document.getElementById('typeGroup').style.display = "none"; 
                     
-                    // 서브 데이터 채우기
                     if(typeValue === 'BOOK') {
                         document.getElementById('formAuthor').value = data.author;
                         document.getElementById('formPublisher').value = data.publisher;

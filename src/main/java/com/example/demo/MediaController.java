@@ -46,14 +46,12 @@ public class MediaController {
         return "redirect:/?sortBy=dateDesc";
     }
 
-    // 💡 [추가] 삭제 매핑
     @GetMapping("/delete/{id}")
     public String deleteMedia(@PathVariable Long id) {
         mediaService.deleteMedia(id);
         return "redirect:/";
     }
 
-    // 💡 [추가] 수정 처리 매핑
     @PostMapping("/edit")
     public String editMedia(
             @RequestParam Long id, @RequestParam String title, @RequestParam String genre,
@@ -91,7 +89,6 @@ public class MediaController {
         return "redirect:/";
     }
 
-    // 💡 [추가] 특정 데이터 1개만 JSON 형태로 자바스크립트에 던져주는 간이 API 주소
     @GetMapping("/api/media/{id}")
     @ResponseBody
     public Media getMediaJson(@PathVariable Long id) {
